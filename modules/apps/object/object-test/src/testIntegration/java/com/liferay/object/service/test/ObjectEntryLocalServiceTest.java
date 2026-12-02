@@ -13859,7 +13859,8 @@ public class ObjectEntryLocalServiceTest {
 				LocaleUtil.SPAIN, RandomTestUtil.randomString()
 			).put(
 				LocaleUtil.US, RandomTestUtil.randomString()
-			).build());
+			).build(),
+			null);
 
 		ListTypeEntry listTypeEntry3 =
 			_listTypeEntryLocalService.fetchListTypeEntry(
@@ -13875,7 +13876,8 @@ public class ObjectEntryLocalServiceTest {
 				LocaleUtil.SPAIN, RandomTestUtil.randomString()
 			).put(
 				LocaleUtil.US, RandomTestUtil.randomString()
-			).build());
+			).build(),
+			null);
 
 		User user = UserTestUtil.addUser(
 			TestPropsValues.getGroupId(), LocaleUtil.BRAZIL);
