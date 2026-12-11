@@ -46,7 +46,9 @@ export interface IGroupedFilterConfig {
 export type TDetachedItemSelectorModal<T> = Omit<
 	IItemSelectorModalProps<T>,
 	'observer' | 'onOpenChange' | 'open'
->;
+> & {
+	onClose?: () => void;
+};
 
 export interface CMSFile {
 	description: string;
@@ -64,6 +66,7 @@ export interface CMSFile {
 		title: string;
 		videoURL?: string;
 	};
+	source?: 'url';
 	title: string;
 }
 
@@ -101,7 +104,7 @@ export type Site = {id: number; kind: 'global' | 'site'; name: string};
 
 export type SiteResponse = {descriptiveName?: string; id: number; name: string};
 
-export type ActiveKey = 'cms' | `dm-${number}`;
+export type ActiveKey = 'cms' | 'url' | `dm-${number}`;
 
 export type CMSFileItemSelectorModalProps = IItemSelectorModalProps<CMSFile>;
 
@@ -113,6 +116,7 @@ export type CMSFileItemSelectorModalConfig = {
 
 export type SourceSidebarProps = {
 	activeKey: ActiveKey;
+	extensionList: string[];
 	onActiveKeyChange: (key: ActiveKey) => void;
 	sites: Site[];
 };
