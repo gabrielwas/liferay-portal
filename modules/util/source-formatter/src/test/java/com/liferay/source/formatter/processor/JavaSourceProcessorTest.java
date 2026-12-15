@@ -69,6 +69,46 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testBlankPropertyToString() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"BlankPropertyToString.testjava"
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				22
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				26
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				30
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ArrayUtil.toString with a " +
+					"blank property",
+				35
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				39
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				45
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				80
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				86
+			));
+	}
+
+	@Test
 	public void testBouncyCastleFIPS() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(
@@ -114,6 +154,121 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	@Test
 	public void testCollapseImports() throws Exception {
 		test("CollapseImports.testjava");
+	}
+
+	@Test
+	public void testCollectionAssertionOrder() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"CollectionAssertionOrderTest.testjava"
+			).addExpectedMessage(
+				"Move the assertion on \"files.length\" at line \"35\" after " +
+					"line \"41\", where the elements are last used",
+				35
+			).addExpectedMessage(
+				"Move the assertion on \"actions.size()\" at line \"47\" " +
+					"after line \"49\", where the elements are last used",
+				47
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"53\" " +
+					"after line \"58\", where the elements are last used",
+				53
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"64\" " +
+					"after line \"67\", where the elements are last used",
+				64
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"71\" " +
+					"after line \"73\", where the elements are last used",
+				71
+			).addExpectedMessage(
+				"Move the assertion on \"mappingTypes.size()\" at line " +
+					"\"86\" after line \"94\", where the elements are last " +
+						"used",
+				86
+			).addExpectedMessage(
+				"Move the assertion on \"subtypes.length\" at line \"90\" " +
+					"after line \"94\", where the elements are last used",
+				90
+			).addExpectedMessage(
+				"Move the assertion on \"primaryDropdownItems.size()\" at " +
+					"line \"101\" after line \"107\", where the elements are " +
+						"last used",
+				101
+			).addExpectedMessage(
+				"Move the assertion on \"tags.size()\" at line \"125\" after " +
+					"line \"133\", where the elements are last used",
+				125
+			).addExpectedMessage(
+				"Move the assertion on \"logRecords.size()\" at line \"143\" " +
+					"after line \"145\", where the elements are last used",
+				143
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"149\" " +
+					"after line \"153\", where the elements are last used",
+				149
+			).addExpectedMessage(
+				"Move the assertion on \"roles.size()\" at line \"165\" " +
+					"after line \"167\", where the elements are last used",
+				165
+			).addExpectedMessage(
+				"Move the assertion on \"headers.size()\" at line \"173\" " +
+					"after line \"174\", where the elements are last used",
+				173
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"182\" " +
+					"after line \"185\", where the elements are last used",
+				182
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"189\" " +
+					"after line \"191\", where the elements are last used",
+				189
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"195\" " +
+					"after line \"199\", where the elements are last used",
+				195
+			).addExpectedMessage(
+				"Move the assertion on \"names.size()\" at line \"207\" " +
+					"after line \"211\", where the elements are last used",
+				207
+			).addExpectedMessage(
+				"Move the assertion on \"actions.keySet()\" at line \"215\" " +
+					"after line \"217\", where the elements are last used",
+				215
+			));
+	}
+
+	@Test
+	public void testCollectionsReverseCall() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"CollectionsReverseCall.testjava"
+			).addExpectedMessage(
+				"Iterate over \"reversedNames.reversed()\" instead of " +
+					"reversing \"reversedNames\" in place",
+				20
+			).addExpectedMessage(
+				"Iterate over \"reversedNames.reversed()\" instead of " +
+					"reversing \"reversedNames\" in place",
+				39
+			).addExpectedMessage(
+				"Iterate over \"_names.reversed()\" instead of reversing " +
+					"\"_names\" in place",
+				84
+			).addExpectedMessage(
+				"Iterate over \"names.reversed()\" instead of reversing " +
+					"\"names\" in place",
+				140
+			).addExpectedMessage(
+				"Iterate over \"names.reversed()\" instead of reversing " +
+					"\"names\" in place",
+				149
+			).addExpectedMessage(
+				"Iterate over \"reversedNamesWithoutDuplicateOrBlankValues" +
+					"List.reversed()\" instead of reversing \"reversedNames" +
+						"WithoutDuplicateOrBlankValuesList\" in place",
+				163
+			));
 	}
 
 	@Test
@@ -745,6 +900,24 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testListLastElement() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"ListLastElement.testjava"
+			).addExpectedMessage(
+				"Use \"names.getLast()\" instead", 21
+			).addExpectedMessage(
+				"Use \"parts.getLast()\" instead", 44
+			).addExpectedMessage(
+				"Use \"_names.removeLast()\" instead", 52
+			).addExpectedMessage(
+				"Use \"_names.removeLast()\" instead", 54
+			).addExpectedMessage(
+				"Use \"names.getLast()\" instead", 82
+			));
+	}
+
+	@Test
 	public void testListUtilUsages() throws Exception {
 		test(
 			"ListUtilUsages.testjava",
@@ -1075,6 +1248,11 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 			"PackageName.testjava",
 			"The declared package \"com.liferay.source.formatter.hello." +
 				"world\" does not match the expected package");
+	}
+
+	@Test
+	public void testPanelAppPortletId() throws Exception {
+		test("PanelAppPortletId.testjava");
 	}
 
 	@Test
@@ -1424,83 +1602,6 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
-	public void testSizeAssertionOrder() throws Exception {
-		test(
-			SourceProcessorTestParameters.create(
-				"SizeAssertionOrderTest.testjava"
-			).addExpectedMessage(
-				"Move the size assertion of \"files\" at line \"35\" after " +
-					"line \"41\", where its elements are last used",
-				35
-			).addExpectedMessage(
-				"Move the size assertion of \"actions\" at line \"47\" after " +
-					"line \"49\", where its elements are last used",
-				47
-			).addExpectedMessage(
-				"Move the size assertion of \"values\" at line \"53\" after " +
-					"line \"58\", where its elements are last used",
-				53
-			).addExpectedMessage(
-				"Move the size assertion of \"filters\" at line \"64\" after " +
-					"line \"67\", where its elements are last used",
-				64
-			).addExpectedMessage(
-				"Move the size assertion of \"filters\" at line \"71\" after " +
-					"line \"73\", where its elements are last used",
-				71
-			).addExpectedMessage(
-				"Move the size assertion of \"mappingTypes\" at line \"86\" " +
-					"after line \"94\", where its elements are last used",
-				86
-			).addExpectedMessage(
-				"Move the size assertion of \"subtypes\" at line \"90\" " +
-					"after line \"94\", where its elements are last used",
-				90
-			).addExpectedMessage(
-				"Move the size assertion of \"primaryDropdownItems\" at line " +
-					"\"101\" after line \"107\", where its elements are last " +
-						"used",
-				101
-			).addExpectedMessage(
-				"Move the size assertion of \"tags\" at line \"125\" after " +
-					"line \"133\", where its elements are last used",
-				125
-			).addExpectedMessage(
-				"Move the size assertion of \"logRecords\" at line \"143\" " +
-					"after line \"145\", where its elements are last used",
-				143
-			).addExpectedMessage(
-				"Move the size assertion of \"values\" at line \"149\" after " +
-					"line \"153\", where its elements are last used",
-				149
-			).addExpectedMessage(
-				"Move the size assertion of \"roles\" at line \"165\" after " +
-					"line \"167\", where its elements are last used",
-				165
-			).addExpectedMessage(
-				"Move the size assertion of \"headers\" at line \"173\" " +
-					"after line \"174\", where its elements are last used",
-				173
-			).addExpectedMessage(
-				"Move the size assertion of \"filters\" at line \"182\" " +
-					"after line \"185\", where its elements are last used",
-				182
-			).addExpectedMessage(
-				"Move the size assertion of \"filters\" at line \"189\" " +
-					"after line \"191\", where its elements are last used",
-				189
-			).addExpectedMessage(
-				"Move the size assertion of \"values\" at line \"195\" after " +
-					"line \"199\", where its elements are last used",
-				195
-			).addExpectedMessage(
-				"Move the size assertion of \"names\" at line \"207\" after " +
-					"line \"211\", where its elements are last used",
-				207
-			));
-	}
-
-	@Test
 	public void testSizeIsZero() throws Exception {
 		test(
 			SourceProcessorTestParameters.create(
@@ -1576,6 +1677,28 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 		test(
 			"SwitchExpression.testjava",
 			"Use \"if/else\" statement instead of \"switch\"", 14);
+	}
+
+	@Test
+	public void testTestClassGetterSetterCallOrder() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"TestClassGetterSetterCallOrderTest.testjava"
+			).addExpectedMessage(
+				"Move the call to \"themeDisplay.getPortletDisplay\" at line " +
+					"\"29\" before the setter calls starting at line \"26\"",
+				29
+			).addExpectedMessage(
+				"Move the call to \"mockHttpServletRequest.getAttribute\" at " +
+					"line \"38\" before the setter calls starting at line " +
+						"\"35\"",
+				38
+			).addExpectedMessage(
+				"Move the call to \"mockHttpServletRequest.getAttribute\" at " +
+					"line \"84\" before the setter calls starting at line " +
+						"\"80\"",
+				84
+			));
 	}
 
 	@Test

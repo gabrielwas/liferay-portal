@@ -10,7 +10,6 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.commerce.constants.CommercePaymentEntryConstants;
 import com.liferay.commerce.constants.CommercePaymentMethodConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
-import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.payment.constants.CommercePaymentIntegrationConstants;
@@ -22,19 +21,29 @@ import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CommerceChannel;
 import com.liferay.commerce.product.service.CommerceChannelLocalService;
 import com.liferay.commerce.test.util.CommerceTestUtil;
+import com.liferay.headless.commerce.admin.payment.client.dto.v1_0.Creator;
 import com.liferay.headless.commerce.admin.payment.client.dto.v1_0.Payment;
 import com.liferay.headless.commerce.admin.payment.client.http.HttpInvoker;
+import com.liferay.headless.commerce.admin.payment.client.pagination.Page;
+import com.liferay.headless.commerce.admin.payment.client.pagination.Pagination;
+import com.liferay.headless.commerce.admin.payment.client.resource.v1_0.PaymentResource;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.model.SystemEvent;
+import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.SystemEventLocalService;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.test.rule.Inject;
 
@@ -43,6 +52,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -87,6 +97,22 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 
 		_commerceOrder = CommerceTestUtil.addB2CCommerceOrder(
 			user.getUserId(), _commerceChannel.getGroupId(), _commerceCurrency);
+	}
+
+	@Override
+	@Test
+	public void testDeletePayment() throws Exception {
+		super.testDeletePayment();
+
+		_testDeletePaymentWithSystemEvent();
+	}
+
+	@Override
+	@Test
+	public void testGetPaymentsPage() throws Exception {
+		super.testGetPaymentsPage();
+
+		_testGetPaymentsPageWithFilter();
 	}
 
 	@Ignore
@@ -156,6 +182,7 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	public void testPatchPayment() throws Exception {
 		super.testPatchPayment();
 
+		_testPatchPaymentWithChannelExternalReferenceCode();
 		_testPatchPaymentWithPaymentIntegrationKey();
 	}
 
@@ -170,6 +197,8 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 			null);
 		_testPostPaymentWithCommercePaymentIntegration();
 		_testPostPaymentWithCommercePaymentMethod();
+		_testPostPaymentWithCreator();
+		_testPostPaymentWithExternalReferenceCodes();
 	}
 
 	@Override
@@ -241,6 +270,13 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	}
 
 	@Override
+	protected Payment testGetPaymentPermissionsPage_addPayment()
+		throws Exception {
+
+		return _addPayment(randomPayment());
+	}
+
+	@Override
 	protected Payment testGetPaymentsPage_addPayment(Payment payment)
 		throws Exception {
 
@@ -272,6 +308,13 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	}
 
 	@Override
+	protected Payment testPostPayment_addPermissionsPayment(Payment payment)
+		throws Exception {
+
+		return _postPayment(payment, permissionsPaymentResource);
+	}
+
+	@Override
 	protected Payment testPostPaymentByExternalReferenceCodeRefund_addPayment(
 			Payment payment)
 		throws Exception {
@@ -293,6 +336,13 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 		return _addPayment(randomPayment());
 	}
 
+	@Override
+	protected Payment testPutPaymentPermissionsPage_addPayment()
+		throws Exception {
+
+		return _addPayment(randomPayment());
+	}
+
 	private Payment _addPayment(Payment payment) throws Exception {
 		CommercePaymentEntry commercePaymentEntry = _getCommercePaymentEntry(
 			payment);
@@ -306,6 +356,8 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 				comment = commercePaymentEntry.getNote();
 				createDate = commercePaymentEntry.getCreateDate();
 				currencyCode = commercePaymentEntry.getCurrencyCode();
+				dateCreated = commercePaymentEntry.getCreateDate();
+				dateModified = commercePaymentEntry.getModifiedDate();
 				externalReferenceCode = payment.getExternalReferenceCode();
 				id = commercePaymentEntry.getCommercePaymentEntryId();
 				languageId = commercePaymentEntry.getLanguageId();
@@ -392,6 +444,19 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 		return commercePaymentEntry;
 	}
 
+	private Payment _postPayment(
+			Payment payment, PaymentResource paymentResource)
+		throws Exception {
+
+		Payment postPayment = paymentResource.postPayment(payment);
+
+		_commercePaymentEntries.add(
+			_commercePaymentEntryLocalService.getCommercePaymentEntry(
+				postPayment.getId()));
+
+		return postPayment;
+	}
+
 	private ServiceRegistration<CommercePaymentMethod>
 		_registerCommercePaymentMethod(String commercePaymentMethodKey) {
 
@@ -430,6 +495,83 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 
 			},
 			null);
+	}
+
+	private void _testDeletePaymentWithSystemEvent() throws Exception {
+		Payment payment = testDeletePayment_addPayment();
+
+		paymentResource.deletePayment(payment.getId());
+
+		List<SystemEvent> systemEvents =
+			_systemEventLocalService.getSystemEvents(
+				0, PortalUtil.getClassNameId(CommercePaymentEntry.class),
+				payment.getId(), SystemEventConstants.TYPE_DELETE);
+
+		SystemEvent systemEvent = systemEvents.get(0);
+
+		Assert.assertEquals(
+			payment.getExternalReferenceCode(),
+			systemEvent.getClassExternalReferenceCode());
+
+		Assert.assertEquals(systemEvents.toString(), 1, systemEvents.size());
+	}
+
+	private void _testGetPaymentsPageWithFilter() throws Exception {
+		Payment payment = randomPayment();
+
+		payment.setExternalReferenceCode(
+			"ERC-" + RandomTestUtil.randomString());
+
+		payment = _addPayment(payment);
+
+		Page<Payment> paymentsPage = paymentResource.getPaymentsPage(
+			null,
+			"externalReferenceCode eq '" + payment.getExternalReferenceCode() +
+				"'",
+			Pagination.of(1, 10), null);
+
+		assertEquals(
+			Collections.singletonList(payment),
+			(List<Payment>)paymentsPage.getItems());
+		Assert.assertEquals(1, paymentsPage.getTotalCount());
+	}
+
+	private void _testPatchPaymentWithChannelExternalReferenceCode()
+		throws Exception {
+
+		Payment randomPayment = randomPayment();
+
+		randomPayment.setChannelId(0L);
+
+		Payment payment = _addPayment(randomPayment);
+
+		assertHttpResponseStatusCode(
+			404,
+			paymentResource.patchPaymentHttpResponse(
+				payment.getId(),
+				new Payment() {
+					{
+						channelExternalReferenceCode =
+							RandomTestUtil.randomString();
+					}
+				}));
+
+		Payment patchPayment = paymentResource.patchPayment(
+			payment.getId(),
+			new Payment() {
+				{
+					channelExternalReferenceCode =
+						_commerceChannel.getExternalReferenceCode();
+					channelId = RandomTestUtil.randomLong();
+				}
+			});
+
+		Assert.assertEquals(
+			_commerceChannel.getExternalReferenceCode(),
+			patchPayment.getChannelExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(_commerceChannel.getCommerceChannelId()),
+			patchPayment.getChannelId());
 	}
 
 	private void _testPatchPaymentWithPaymentIntegrationKey() throws Exception {
@@ -628,6 +770,123 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 		}
 	}
 
+	private void _testPostPaymentWithCreator() throws Exception {
+		String password = RandomTestUtil.randomString();
+		User user = UserTestUtil.addCompanyAdminUser(testCompany);
+
+		_userLocalService.updatePassword(
+			user.getUserId(), password, password, false, true);
+
+		PaymentResource paymentResource = PaymentResource.builder(
+		).authentication(
+			user.getEmailAddress(), password
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).locale(
+			LocaleUtil.getDefault()
+		).parameters(
+			"nestedFields", "creator"
+		).build();
+
+		Payment postPayment = _postPayment(randomPayment(), paymentResource);
+
+		Creator creator = postPayment.getCreator();
+
+		Assert.assertEquals(
+			user.getExternalReferenceCode(),
+			creator.getExternalReferenceCode());
+	}
+
+	private void _testPostPaymentWithExternalReferenceCodes() throws Exception {
+		Payment randomPayment = randomPayment();
+
+		randomPayment.setChannelExternalReferenceCode(
+			RandomTestUtil.randomString());
+
+		assertHttpResponseStatusCode(
+			404, paymentResource.postPaymentHttpResponse(randomPayment));
+
+		randomPayment.setChannelExternalReferenceCode(
+			_commerceChannel.getExternalReferenceCode());
+		randomPayment.setChannelId(RandomTestUtil.randomLong());
+		randomPayment.setRelatedItemExternalReferenceCode(
+			RandomTestUtil.randomString());
+
+		assertHttpResponseStatusCode(
+			404, paymentResource.postPaymentHttpResponse(randomPayment));
+
+		randomPayment.setRelatedItemExternalReferenceCode(
+			_commerceOrder.getExternalReferenceCode());
+		randomPayment.setRelatedItemId(RandomTestUtil.randomLong());
+
+		Payment postPayment = paymentResource.postPayment(randomPayment);
+
+		_commercePaymentEntries.add(
+			_commercePaymentEntryLocalService.getCommercePaymentEntry(
+				postPayment.getId()));
+
+		Assert.assertEquals(
+			_commerceChannel.getExternalReferenceCode(),
+			postPayment.getChannelExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(_commerceChannel.getCommerceChannelId()),
+			postPayment.getChannelId());
+		Assert.assertEquals(
+			_commerceOrder.getExternalReferenceCode(),
+			postPayment.getRelatedItemExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(_commerceOrder.getCommerceOrderId()),
+			postPayment.getRelatedItemId());
+
+		randomPayment = randomPayment();
+
+		randomPayment.setRelatedItemExternalReferenceCode(
+			RandomTestUtil.randomString());
+		randomPayment.setRelatedItemName(CommercePaymentEntry.class.getName());
+		randomPayment.setType(CommercePaymentEntryConstants.TYPE_REFUND);
+
+		assertHttpResponseStatusCode(
+			404, paymentResource.postPaymentHttpResponse(randomPayment));
+
+		CommercePaymentEntry commercePaymentEntry = _getCommercePaymentEntry(
+			randomPayment());
+
+		commercePaymentEntry.setPaymentStatus(
+			CommercePaymentEntryConstants.STATUS_COMPLETED);
+
+		commercePaymentEntry =
+			_commercePaymentEntryLocalService.updateCommercePaymentEntry(
+				commercePaymentEntry);
+
+		randomPayment.setRelatedItemExternalReferenceCode(
+			commercePaymentEntry.getExternalReferenceCode());
+
+		randomPayment.setRelatedItemId(RandomTestUtil.randomLong());
+
+		postPayment = paymentResource.postPayment(randomPayment);
+
+		_commercePaymentEntries.add(
+			_commercePaymentEntryLocalService.getCommercePaymentEntry(
+				postPayment.getId()));
+
+		Assert.assertEquals(
+			commercePaymentEntry.getExternalReferenceCode(),
+			postPayment.getRelatedItemExternalReferenceCode());
+		Assert.assertEquals(
+			Long.valueOf(commercePaymentEntry.getCommercePaymentEntryId()),
+			postPayment.getRelatedItemId());
+
+		randomPayment = randomPayment();
+
+		randomPayment.setRelatedItemExternalReferenceCode(
+			RandomTestUtil.randomString());
+		randomPayment.setRelatedItemName(CommerceChannel.class.getName());
+
+		assertHttpResponseStatusCode(
+			400, paymentResource.postPaymentHttpResponse(randomPayment));
+	}
+
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
 
@@ -637,10 +896,6 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	private CommerceChannelLocalService _commerceChannelLocalService;
 
 	private CommerceCurrency _commerceCurrency;
-
-	@Inject
-	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
-
 	private CommerceOrder _commerceOrder;
 
 	@DeleteAfterTestRun
@@ -651,5 +906,11 @@ public class PaymentResourceTest extends BasePaymentResourceTestCase {
 	private CommercePaymentEntryLocalService _commercePaymentEntryLocalService;
 
 	private ServiceContext _serviceContext;
+
+	@Inject
+	private SystemEventLocalService _systemEventLocalService;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

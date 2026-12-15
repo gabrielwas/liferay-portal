@@ -17,12 +17,12 @@ import com.liferay.commerce.constants.CommerceOrderActionKeys;
 import com.liferay.commerce.constants.CommerceOrderConstants;
 import com.liferay.commerce.constants.CommerceOrderPaymentConstants;
 import com.liferay.commerce.currency.model.CommerceCurrency;
-import com.liferay.commerce.currency.service.CommerceCurrencyLocalService;
 import com.liferay.commerce.currency.test.util.CommerceCurrencyTestUtil;
 import com.liferay.commerce.model.CommerceAddress;
 import com.liferay.commerce.model.CommerceOrder;
 import com.liferay.commerce.model.CommerceOrderItem;
 import com.liferay.commerce.model.CommerceOrderType;
+import com.liferay.commerce.model.CommerceShippingMethod;
 import com.liferay.commerce.payment.test.util.TestCommercePaymentMethod;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.model.CPInstance;
@@ -385,6 +385,7 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		_testPostOrderWithOrderItems(
 			CommerceOrderConstants.ORDER_STATUS_COMPLETED);
 		_testPostOrderWithOrderItems(CommerceOrderConstants.ORDER_STATUS_OPEN);
+		_testPostOrderWithShippingMethodExternalReferenceCode();
 	}
 
 	@Override
@@ -1158,6 +1159,13 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 			randomAddress.getExternalReferenceCode());
 		randomPatchOrder.setShippingAddressId(0L);
 
+		CommerceShippingMethod commerceShippingMethod =
+			CommerceTestUtil.addCommerceShippingMethod(
+				_user.getUserId(), _commerceChannel.getGroupId());
+
+		randomPatchOrder.setShippingMethodExternalReferenceCode(
+			commerceShippingMethod.getExternalReferenceCode());
+
 		Order patchOrder = orderResource.patchOrder(
 			postOrder.getId(), randomPatchOrder);
 
@@ -1193,6 +1201,12 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		Assert.assertEquals(
 			randomAddress.getExternalReferenceCode(),
 			getOrder.getShippingAddressExternalReferenceCode());
+		Assert.assertEquals(
+			commerceShippingMethod.getEngineKey(),
+			getOrder.getShippingMethod());
+		Assert.assertEquals(
+			commerceShippingMethod.getExternalReferenceCode(),
+			getOrder.getShippingMethodExternalReferenceCode());
 	}
 
 	private void _testPostOrderWithBillingAddressAndShippingAddress()
@@ -1451,6 +1465,51 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 		}
 	}
 
+	private void _testPostOrderWithShippingMethodExternalReferenceCode()
+		throws Exception {
+
+		Order randomOrder = randomOrder();
+
+		randomOrder.setShippingMethodExternalReferenceCode(
+			RandomTestUtil.randomString());
+
+		assertHttpResponseStatusCode(
+			404, orderResource.postOrderHttpResponse(randomOrder));
+
+		CommerceChannel commerceChannel =
+			_commerceChannelLocalService.addCommerceChannel(
+				RandomTestUtil.randomString(),
+				AccountConstants.ACCOUNT_ENTRY_ID_DEFAULT,
+				testGroup.getGroupId(), RandomTestUtil.randomString(),
+				CommerceChannelConstants.CHANNEL_TYPE_SITE, null,
+				_commerceCurrency.getCode(), _serviceContext);
+
+		CommerceShippingMethod commerceShippingMethod =
+			CommerceTestUtil.addCommerceShippingMethod(
+				_user.getUserId(), commerceChannel.getGroupId());
+
+		randomOrder.setShippingMethodExternalReferenceCode(
+			commerceShippingMethod.getExternalReferenceCode());
+
+		assertHttpResponseStatusCode(
+			404, orderResource.postOrderHttpResponse(randomOrder));
+
+		commerceShippingMethod = CommerceTestUtil.addCommerceShippingMethod(
+			_user.getUserId(), _commerceChannel.getGroupId());
+
+		randomOrder.setShippingMethodExternalReferenceCode(
+			commerceShippingMethod.getExternalReferenceCode());
+
+		Order postOrder = testPostOrder_addOrder(randomOrder);
+
+		Assert.assertEquals(
+			commerceShippingMethod.getEngineKey(),
+			postOrder.getShippingMethod());
+		Assert.assertEquals(
+			commerceShippingMethod.getExternalReferenceCode(),
+			postOrder.getShippingMethodExternalReferenceCode());
+	}
+
 	private static final String _PASSWORD = RandomTestUtil.randomString();
 
 	private AccountEntry _accountEntry;
@@ -1476,9 +1535,6 @@ public class OrderResourceTest extends BaseOrderResourceTestCase {
 	private CommerceChannelLocalService _commerceChannelLocalService;
 
 	private CommerceCurrency _commerceCurrency;
-
-	@Inject
-	private CommerceCurrencyLocalService _commerceCurrencyLocalService;
 
 	@Inject
 	private CommerceOrderItemLocalService _commerceOrderItemLocalService;

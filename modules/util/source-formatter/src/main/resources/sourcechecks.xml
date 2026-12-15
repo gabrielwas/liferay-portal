@@ -780,6 +780,10 @@
 
 		<!-- Liferay Source Checks -->
 
+		<check name="BlankPropertyToStringCheck">
+			<category name="Styling" />
+			<description name="Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name)." />
+		</check>
 		<check name="CopyrightCheck">
 			<category name="Styling" />
 			<description name="Validates `copyright` header." />
@@ -924,6 +928,10 @@
 		<check name="JavaMultiPlusConcatCheck">
 			<category name="Performance" />
 			<description name="Checks that we do not concatenate more than 3 String objects." />
+		</check>
+		<check name="JavaPanelAppPortletIdCheck">
+			<category name="Miscellaneous" />
+			<description name="Finds unnecessary `getPortletId` overrides in panel apps." />
 		</check>
 		<check name="JavaProviderTypeAnnotationCheck">
 			<category name="Bug Prevention" />
@@ -1449,6 +1457,10 @@
 
 		<!-- Liferay Source Checks -->
 
+		<check name="BlankPropertyToStringCheck">
+			<category name="Styling" />
+			<description name="Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name)." />
+		</check>
 		<check name="CopyrightCheck">
 			<category name="Styling" />
 			<description name="Validates `copyright` header." />

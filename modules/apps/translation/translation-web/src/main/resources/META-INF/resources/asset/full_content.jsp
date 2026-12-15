@@ -29,10 +29,10 @@ ViewTranslationDisplayContext viewTranslationDisplayContext = (ViewTranslationDi
 				%>
 
 				<clay:icon
-					symbol="<%= StringUtil.toLowerCase(sourceLanguageIdTitle) %>"
+					symbol="<%= HtmlUtil.escapeAttribute(StringUtil.toLowerCase(sourceLanguageIdTitle)) %>"
 				/>
 
-				<span class="ml-1"> <%= sourceLanguageIdTitle %> </span>
+				<span class="ml-1"> <%= HtmlUtil.escape(sourceLanguageIdTitle) %> </span>
 
 				<hr class="separator" />
 			</clay:col>
@@ -46,10 +46,10 @@ ViewTranslationDisplayContext viewTranslationDisplayContext = (ViewTranslationDi
 				%>
 
 				<clay:icon
-					symbol="<%= StringUtil.toLowerCase(targetLanguageIdTitle) %>"
+					symbol="<%= HtmlUtil.escapeAttribute(StringUtil.toLowerCase(targetLanguageIdTitle)) %>"
 				/>
 
-				<span class="ml-1"> <%= targetLanguageIdTitle %> </span>
+				<span class="ml-1"> <%= HtmlUtil.escape(targetLanguageIdTitle) %> </span>
 
 				<hr class="separator" />
 			</clay:col>
@@ -63,7 +63,7 @@ ViewTranslationDisplayContext viewTranslationDisplayContext = (ViewTranslationDi
 				continue;
 			}
 
-			String infoFieldSetLabel = viewTranslationDisplayContext.getInfoFieldSetLabel(infoFieldSetEntry, locale);
+			String infoFieldSetLabel = HtmlUtil.escape(viewTranslationDisplayContext.getInfoFieldSetLabel(infoFieldSetEntry, locale));
 		%>
 
 			<c:if test="<%= Validator.isNotNull(infoFieldSetLabel) %>">

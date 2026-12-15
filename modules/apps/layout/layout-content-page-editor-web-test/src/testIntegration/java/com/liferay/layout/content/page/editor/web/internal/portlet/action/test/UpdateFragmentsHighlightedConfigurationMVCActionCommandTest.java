@@ -6,6 +6,7 @@
 package com.liferay.layout.content.page.editor.web.internal.portlet.action.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.layout.content.page.editor.constants.ContentPageEditorPortletKeys;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.model.LayoutPageTemplateStructure;
@@ -24,6 +25,8 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutSet;
 import com.liferay.portal.kernel.model.LayoutTypePortlet;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.portlet.PortalPreferences;
+import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
@@ -49,7 +52,6 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
-import com.liferay.segments.service.SegmentsExperienceLocalService;
 
 import jakarta.portlet.ActionRequest;
 
@@ -142,6 +144,25 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommandTest {
 
 	private void _assertUpdateHighlightedFragment(
 			String[] expectedHighlightedFragmentEntryKeys,
+			String fragmentEntryKey, boolean highlighted,
+			String[] highlightedFragmentEntryKeys, User user)
+		throws Exception {
+
+		PortalPreferences portalPreferences =
+			PortletPreferencesFactoryUtil.getPortalPreferences(
+				user.getUserId(), true);
+
+		portalPreferences.setValues(
+			ContentPageEditorPortletKeys.CONTENT_PAGE_EDITOR_PORTLET,
+			"highlightedFragmentEntryKeys", highlightedFragmentEntryKeys);
+
+		_assertUpdateHighlightedFragment(
+			expectedHighlightedFragmentEntryKeys, fragmentEntryKey, highlighted,
+			user);
+	}
+
+	private void _assertUpdateHighlightedFragment(
+			String[] expectedHighlightedFragmentEntryKeys,
 			String fragmentEntryKey, boolean highlighted, User user)
 		throws Exception {
 
@@ -226,16 +247,20 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommandTest {
 		throws Exception {
 
 		_assertUpdateHighlightedFragment(
-			new String[0], "BASIC_COMPONENT-heading", false, user);
+			new String[0], "BASIC_COMPONENT-heading", false,
+			new String[] {"BASIC_COMPONENT-heading"}, user);
 		_assertUpdateHighlightedFragment(
 			new String[] {"BASIC_COMPONENT-heading", "BASIC_COMPONENT-html"},
-			"BASIC_COMPONENT-html", true, user);
+			"BASIC_COMPONENT-html", true,
+			new String[] {"BASIC_COMPONENT-heading"}, user);
 		_assertUpdateHighlightedFragment(
 			new String[] {"BASIC_COMPONENT-heading"}, "BASIC_COMPONENT-heading",
-			true, user);
+			true, new String[0], user);
 		_assertUpdateHighlightedFragment(
 			new String[] {"BASIC_COMPONENT-heading"}, "BASIC_COMPONENT-html",
-			false, user);
+			false,
+			new String[] {"BASIC_COMPONENT-heading", "BASIC_COMPONENT-html"},
+			user);
 	}
 
 	private void
@@ -282,10 +307,10 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommandTest {
 			designLibraryGroup.getExternalReferenceCode());
 
 		_assertUpdateHighlightedFragment(
-			new String[0], "BASIC_COMPONENT-html", true, user);
+			new String[0], "BASIC_COMPONENT-html", true, new String[0], user);
 		_assertUpdateHighlightedFragment(
 			new String[] {"BASIC_COMPONENT-heading"}, "BASIC_COMPONENT-heading",
-			true, user);
+			true, new String[0], user);
 	}
 
 	private Company _company;
@@ -306,8 +331,5 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommandTest {
 		filter = "mvc.command.name=/layout_content_page_editor/update_fragments_highlighted_configuration"
 	)
 	private MVCActionCommand _mvcActionCommand;
-
-	@Inject
-	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 }
