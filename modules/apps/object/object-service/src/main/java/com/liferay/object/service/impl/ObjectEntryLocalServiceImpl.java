@@ -4703,35 +4703,6 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	private Predicate _getAccountEntriesPredicate(
-		Column<?, Long> column, JoinStep joinStep, Predicate predicate) {
-
-		List<Long> accountEntryIds = dslQuery(
-			joinStep.where(
-				predicate
-			).limit(
-				0, _MAX_ACCOUNT_ENTRY_IDS + 1
-			));
-
-		if (accountEntryIds.isEmpty()) {
-			return null;
-		}
-
-		if (accountEntryIds.size() <= _MAX_ACCOUNT_ENTRY_IDS) {
-			Set<Long> accountEntryIdsSet = SetUtil.fromList(accountEntryIds);
-
-			return column.in(accountEntryIdsSet.toArray(new Long[0]));
-		}
-
-		return column.in(
-			joinStep.where(
-				AccountEntryTable.INSTANCE.accountEntryId.eq(
-					column
-				).and(
-					predicate
-				)));
-	}
-
-	private Predicate _getAccountEntriesPredicate(
 			Column<?, Long> column, long companyId, long userId)
 		throws PortalException {
 
@@ -4754,8 +4725,10 @@ public class ObjectEntryLocalServiceImpl
 					)));
 		}
 
+		Set<Long> accountEntryIds = new HashSet<>();
+
 		Predicate predicate = _getAccountEntriesPredicate(
-			column,
+			accountEntryIds, column,
 			joinStep.innerJoinON(
 				AccountEntryOrganizationRelTable.INSTANCE,
 				AccountEntryOrganizationRelTable.INSTANCE.accountEntryId.eq(
@@ -4769,17 +4742,17 @@ public class ObjectEntryLocalServiceImpl
 		predicate = Predicate.or(
 			predicate,
 			_getAccountEntriesPredicate(
-				column, joinStep,
+				accountEntryIds, column, joinStep,
 				AccountEntryTable.INSTANCE.userId.eq(
 					userId
 				).and(
 					_getAccountEntryWherePredicate()
 				)));
 
-		return Predicate.or(
+		predicate = Predicate.or(
 			predicate,
 			_getAccountEntriesPredicate(
-				column,
+				accountEntryIds, column,
 				joinStep.innerJoinON(
 					AccountEntryUserRelTable.INSTANCE,
 					AccountEntryUserRelTable.INSTANCE.accountEntryId.eq(
@@ -4788,6 +4761,42 @@ public class ObjectEntryLocalServiceImpl
 					userId
 				).and(
 					_getAccountEntryWherePredicate()
+				)));
+
+		if (accountEntryIds.isEmpty()) {
+			return predicate;
+		}
+
+		return Predicate.or(
+			predicate, column.in(accountEntryIds.toArray(new Long[0])));
+	}
+
+	private Predicate _getAccountEntriesPredicate(
+		Set<Long> accountEntryIds, Column<?, Long> column, JoinStep joinStep,
+		Predicate predicate) {
+
+		int maxAccountEntryIdsCount =
+			_MAX_ACCOUNT_ENTRY_IDS - accountEntryIds.size();
+
+		List<Long> curAccountEntryIds = dslQuery(
+			joinStep.where(
+				predicate
+			).limit(
+				0, maxAccountEntryIdsCount + 1
+			));
+
+		if (curAccountEntryIds.size() <= maxAccountEntryIdsCount) {
+			accountEntryIds.addAll(curAccountEntryIds);
+
+			return null;
+		}
+
+		return column.in(
+			joinStep.where(
+				AccountEntryTable.INSTANCE.accountEntryId.eq(
+					column
+				).and(
+					predicate
 				)));
 	}
 
@@ -5993,33 +6002,10 @@ public class ObjectEntryLocalServiceImpl
 			primaryKeyColumn = ObjectEntryTable.INSTANCE.rootObjectEntryId;
 		}
 
-		Predicate individualScopePredicate =
+		return _getPermissionWherePredicate(
 			_inlineSQLHelper.getPermissionWherePredicate(
-				objectDefinition.getClassName(), primaryKeyColumn, groupId);
-
-		if (individualScopePredicate == null) {
-			return null;
-		}
-
-		if (!objectDefinition.isAccountEntryRestricted()) {
-			return individualScopePredicate;
-		}
-
-		ObjectField objectField = _objectFieldPersistence.findByPrimaryKey(
-			objectDefinition.getAccountEntryRestrictedObjectFieldId());
-
-		Table<?> table = _objectFieldLocalService.getTable(
-			objectDefinition.getObjectDefinitionId(), objectField.getName());
-
-		Column<?, Long> column = (Column<?, Long>)table.getColumn(
-			objectField.getDBColumnName());
-
-		return individualScopePredicate.or(
-			Predicate.withParentheses(
-				_getAccountEntriesPredicate(
-					column, objectDefinition.getCompanyId(),
-					permissionChecker.getUserId()))
-		).withParentheses();
+				objectDefinition.getClassName(), primaryKeyColumn, groupId),
+			objectDefinition, permissionChecker.getUserId());
 	}
 
 	private Predicate _getPermissionWherePredicate(
@@ -6038,22 +6024,35 @@ public class ObjectEntryLocalServiceImpl
 			Long[] groupIds, Column<?, Long> primaryKeyColumn)
 		throws PortalException {
 
-		Predicate permissionWherePredicate = null;
+		PermissionChecker permissionChecker =
+			PermissionThreadLocal.getPermissionChecker();
 
-		for (Long groupId : groupIds) {
-			if (permissionWherePredicate == null) {
-				permissionWherePredicate = _getPermissionWherePredicate(
-					dynamicObjectDefinitionTable, groupId, primaryKeyColumn, 0);
-			}
-			else {
-				permissionWherePredicate = permissionWherePredicate.or(
-					_getPermissionWherePredicate(
-						dynamicObjectDefinitionTable, groupId, primaryKeyColumn,
-						0));
-			}
+		if (permissionChecker == null) {
+			return null;
 		}
 
-		return permissionWherePredicate;
+		ObjectDefinition objectDefinition =
+			dynamicObjectDefinitionTable.getObjectDefinition();
+
+		Predicate individualScopePredicate = null;
+
+		for (Long groupId : groupIds) {
+			if (!_inlineSQLHelper.isEnabled(
+					objectDefinition.getCompanyId(), groupId)) {
+
+				continue;
+			}
+
+			individualScopePredicate = Predicate.or(
+				individualScopePredicate,
+				_inlineSQLHelper.getPermissionWherePredicate(
+					objectDefinition.getClassName(), primaryKeyColumn,
+					groupId));
+		}
+
+		return _getPermissionWherePredicate(
+			individualScopePredicate, objectDefinition,
+			permissionChecker.getUserId());
 	}
 
 	private Predicate _getPermissionWherePredicate(
@@ -6107,6 +6106,35 @@ public class ObjectEntryLocalServiceImpl
 		}
 
 		return Predicate.withParentheses(permissionWherePredicate);
+	}
+
+	private Predicate _getPermissionWherePredicate(
+			Predicate individualScopePredicate,
+			ObjectDefinition objectDefinition, long userId)
+		throws PortalException {
+
+		if (individualScopePredicate == null) {
+			return null;
+		}
+
+		if (!objectDefinition.isAccountEntryRestricted()) {
+			return individualScopePredicate;
+		}
+
+		ObjectField objectField = _objectFieldPersistence.findByPrimaryKey(
+			objectDefinition.getAccountEntryRestrictedObjectFieldId());
+
+		Table<?> table = _objectFieldLocalService.getTable(
+			objectDefinition.getObjectDefinitionId(), objectField.getName());
+
+		Column<?, Long> column = (Column<?, Long>)table.getColumn(
+			objectField.getDBColumnName());
+
+		return individualScopePredicate.or(
+			Predicate.withParentheses(
+				_getAccountEntriesPredicate(
+					column, objectDefinition.getCompanyId(), userId))
+		).withParentheses();
 	}
 
 	private Column<?, Long> _getPrimaryKeyColumn(
