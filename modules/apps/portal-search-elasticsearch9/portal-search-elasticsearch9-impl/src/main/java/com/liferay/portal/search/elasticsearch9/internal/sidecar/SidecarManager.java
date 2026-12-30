@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.search.elasticsearch9.internal.configuration.ElasticsearchConfigurationObserver;
 import com.liferay.portal.search.elasticsearch9.internal.configuration.ElasticsearchConfigurationWrapper;
+import com.liferay.portal.search.elasticsearch9.internal.connection.ElasticsearchClientResolver;
 import com.liferay.portal.search.elasticsearch9.internal.connection.ElasticsearchConnection;
 import com.liferay.portal.search.elasticsearch9.internal.connection.ElasticsearchConnectionManager;
 import com.liferay.portal.search.elasticsearch9.internal.connection.constants.ConnectionConstants;
@@ -25,6 +26,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -61,6 +63,10 @@ public class SidecarManager implements ElasticsearchConfigurationObserver {
 		elasticsearchConfigurationWrapper.register(this);
 
 		applyConfigurations();
+
+		_serviceRegistration = bundleContext.registerService(
+			ElasticsearchClientResolver.class, elasticsearchConnectionManager,
+			null);
 	}
 
 	protected void applyConfigurations() {
@@ -93,38 +99,24 @@ public class SidecarManager implements ElasticsearchConfigurationObserver {
 				elasticsearchConfigurationWrapper, processExecutor,
 				_resolveHomePath(workPath), this, processFile, workPath);
 
-			ElasticsearchConnection.Builder builder =
-				new ElasticsearchConnection.Builder(
-					() -> new String[] {sidecar.getNetworkHostAddress()});
-
-			Sidecar previousSidecar = _sidecar;
-
-			builder.active(
-				true
-			).compressionEnabled(
-				elasticsearchConfigurationWrapper.compressionEnabled()
-			).connectionId(
-				ConnectionConstants.SIDECAR_CONNECTION_ID
-			).maxConnections(
-				elasticsearchConfigurationWrapper.maxConnections()
-			).maxConnectionsPerRoute(
-				elasticsearchConfigurationWrapper.maxConnectionsPerRoute()
-			).postCloseRunnable(
-				sidecar::stop
-			).preConnectRunnable(
-				() -> {
-					if (previousSidecar != null) {
-						previousSidecar.stop();
-					}
-
-					sidecar.start();
-				}
-			);
-
-			_sidecar = sidecar;
-
 			elasticsearchConnectionManager.addElasticsearchConnection(
-				builder.build());
+				new ElasticsearchConnection.Builder(
+					() -> new String[] {sidecar.getNetworkHostAddress()}
+				).active(
+					true
+				).compressionEnabled(
+					elasticsearchConfigurationWrapper.compressionEnabled()
+				).connectionId(
+					ConnectionConstants.SIDECAR_CONNECTION_ID
+				).maxConnections(
+					elasticsearchConfigurationWrapper.maxConnections()
+				).maxConnectionsPerRoute(
+					elasticsearchConfigurationWrapper.maxConnectionsPerRoute()
+				).postCloseRunnable(
+					sidecar::stop
+				).preConnectRunnable(
+					sidecar::start
+				).build());
 
 			_startupSuccessful = true;
 		}
@@ -132,6 +124,8 @@ public class SidecarManager implements ElasticsearchConfigurationObserver {
 
 	@Deactivate
 	protected void deactivate() {
+		_serviceRegistration.unregister();
+
 		elasticsearchConfigurationWrapper.unregister(this);
 	}
 
@@ -175,7 +169,8 @@ public class SidecarManager implements ElasticsearchConfigurationObserver {
 	private static final Log _log = LogFactoryUtil.getLog(SidecarManager.class);
 
 	private BundleContext _bundleContext;
-	private Sidecar _sidecar;
+	private ServiceRegistration<ElasticsearchClientResolver>
+		_serviceRegistration;
 	private boolean _startupSuccessful;
 
 }
